@@ -1,0 +1,59 @@
+# 示例：一条产线的完整命令流
+
+下面是从空白模型到存档的完整 FlexScript 控制台命令序列（等价于 test/test_integration.cjs 通过 MCP 做的事情）。
+直接喂给 `flexsim.exe 空白.fsm /maintenance nogui_flexscriptconsole` 的 stdin 即可执行。
+
+```flexscript
+// 1) 建对象（模板在 /fixedresources/ 下）
+createinstance(node("/fixedresources/Source", library()), model());
+setname(last(model()), "S1");
+createinstance(node("/fixedresources/Queue", library()), model());
+setname(last(model()), "Q1");
+createinstance(node("/fixedresources/Processor", library()), model());
+setname(last(model()), "P1");
+createinstance(node("/fixedresources/Sink", library()), model());
+setname(last(model()), "K1");
+
+// 2) 连线
+objectconnect(node("S1", model()), node("Q1", model()));
+objectconnect(node("Q1", model()), node("P1", model()));
+objectconnect(node("P1", model()), node("K1", model()));
+
+// 3) 参数（代码节点，改完要 reset）
+setnodestr(getvarnode(node("S1", model()), "interarrivaltime"), "return 1;");
+switch_flexscript(getvarnode(node("S1", model()), "interarrivaltime"), 1);
+buildnodeflexscript(getvarnode(node("S1", model()), "interarrivaltime"));
+setnodestr(getvarnode(node("P1", model()), "cycletime"), "return 4;");
+switch_flexscript(getvarnode(node("P1", model()), "cycletime"), 1);
+buildnodeflexscript(getvarnode(node("P1", model()), "cycletime"));
+
+// 4) 停止时间 + 复位 + 步进
+setnodenum(node("MAIN:/project/exec/stoptime", model()), 100);
+resetmodel();
+for (int i = 0; i < 500; i++) { step(); }
+
+// 5) 读统计（flag=2 才是当前值）
+fileopen("D:/out.txt", "w");
+fpt("S1.Output="); fpf(getstat(node("S1", model()), "Output", 2)); fpr();
+fpt("Q1.Input=");  fpf(getstat(node("Q1", model()), "Input", 2));  fpr();
+fpt("Q1.Content=");fpf(getstat(node("Q1", model()), "Content", 2));fpr();
+fpt("P1.Output="); fpf(getstat(node("P1", model()), "Output", 2)); fpr();
+fpt("K1.Input=");  fpf(getstat(node("K1", model()), "Input", 2));  fpr();
+fileclose();
+
+// 6) 存档 + 退出
+savebyname(model(), "D:/实验/产线1.fsm");
+finish(0);
+```
+
+实测输出（2022 中文版）：
+
+```
+S1.Output=359
+Q1.Input=359
+Q1.Content=323
+P1.Output=35
+K1.Input=35
+```
+
+质量守恒：`359 = 323(排队) + 36(进处理器) = 323 + 35(完成) + 1(在制)`。

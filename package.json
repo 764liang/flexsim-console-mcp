@@ -1,0 +1,30 @@
+{
+  "name": "flexsim-console-mcp",
+  "version": "1.0.0",
+  "description": "Headless FlexSim MCP server via the built-in FlexScript console — no WebServer required. Build models, run simulations, read stats and save .fsm from any MCP client.",
+  "type": "commonjs",
+  "bin": {
+    "flexsim-console-mcp": "server/server.cjs"
+  },
+  "scripts": {
+    "start": "node server/server.cjs",
+    "test": "node test/test_integration.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "flexsim",
+    "mcp",
+    "model-context-protocol",
+    "simulation",
+    "discrete-event-simulation",
+    "headless",
+    "ai-agent"
+  ],
+  "license": "MIT",
+  "files": [
+    "server",
+    "docs"
+  ]
+}

@@ -1,0 +1,5 @@
+node_modules/
+*.log
+*.fsm
+_resp/
+.DS_Store
